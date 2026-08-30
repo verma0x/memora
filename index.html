@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Memora — Capture & Recall</title>
+  <style>
+    :root {
+      --bg: #f4f6f8;
+      --card-bg: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --border: #e2e8f0;
+      --danger: #ef4444;
+      --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    }
+
+    [data-theme="dark"] {
+      --bg: #0f172a;
+      --card-bg: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.5);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background-color: var(--bg); color: var(--text); padding: 2rem 1rem; transition: background 0.2s, color 0.2s; }
+    .container { max-width: 900px; margin: 0 auto; }
+
+    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
+    .brand { display: flex; align-items: center; gap: 0.5rem; }
+    .brand-icon { width: 28px; height: 28px; background: var(--accent); border-radius: 6px; display: grid; place-items: center; color: white; font-weight: bold; }
+    h1 { font-size: 1.8rem; font-weight: 700; tracking: -0.02em; }
+    .btn-toggle { background: transparent; border: 1px solid var(--border); color: var(--text); padding: 0.5rem 1rem; border-radius: 8px; cursor: pointer; }
+
+    .note-form { background: var(--card-bg); padding: 1.25rem; border-radius: 12px; box-shadow: var(--shadow); margin-bottom: 2rem; border: 1px solid var(--border); }
+    .form-group { margin-bottom: 1rem; }
+    input[type="text"], textarea, select {
+      width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: 8px;
+      background: var(--card-bg); color: var(--text); font-size: 0.95rem; outline: none;
+    }
+    textarea { height: 100px; resize: vertical; }
+    .form-row { display: flex; gap: 1rem; }
+    .btn-primary { background: var(--accent); color: white; border: none; padding: 0.75rem 1.5rem; border-radius: 8px; font-weight: 600; cursor: pointer; }
+    .btn-primary:hover { background: var(--accent-hover); }
+
+    .controls { display: flex; gap: 1rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
+    .search-bar { flex: 1; min-width: 200px; }
+
+    .notes-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1.25rem; }
+    .note-card { background: var(--card-bg); border-radius: 12px; padding: 1.25rem; box-shadow: var(--shadow); border: 1px solid var(--border); display: flex; flex-direction: column; justify-content: space-between; }
+    .note-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.5rem; }
+    .note-title { font-weight: 600; font-size: 1.1rem; word-break: break-word; }
+    .tag { background: rgba(37, 99, 235, 0.1); color: var(--accent); padding: 0.2rem 0.6rem; border-radius: 20px; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; }
+    .note-body { color: var(--muted); font-size: 0.95rem; margin-bottom: 1rem; white-space: pre-wrap; word-break: break-word; flex-grow: 1; }
+    .note-footer { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border); padding-top: 0.75rem; font-size: 0.8rem; color: var(--muted); }
+    .btn-delete { background: none; border: none; color: var(--danger); cursor: pointer; font-size: 0.85rem; font-weight: 500; }
+    .empty-state { text-align: center; color: var(--muted); grid-column: 1 / -1; padding: 2rem 0; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div class="brand">
+      <div class="brand-icon">M</div>
+      <h1>Memora</h1>
+    </div>
+    <button class="btn-toggle" onclick="toggleTheme()">🌙 Theme</button>
+  </header>
+
+  <!-- Note Input Form -->
+  <form class="note-form" id="noteForm">
+    <div class="form-group">
+      <input type="text" id="title" placeholder="Note Title..." required>
+    </div>
+    <div class="form-group">
+      <textarea id="content" placeholder="Write your thoughts..." required></textarea>
+    </div>
+    <div class="form-row">
+      <select id="category">
+        <option value="Personal">Personal</option>
+        <option value="Work">Work</option>
+        <option value="Ideas">Ideas</option>
+        <option value="Study">Study</option>
+      </select>
+      <button type="submit" class="btn-primary">Save Note</button>
+    </div>
+  </form>
+
+  <!-- Filters & Search -->
+  <div class="controls">
+    <input type="text" class="search-bar" id="searchInput" placeholder="Search Memora..." oninput="renderNotes()">
+    <select id="filterCategory" onchange="renderNotes()" style="width: auto;">
+      <option value="All">All Categories</option>
+      <option value="Personal">Personal</option>
+      <option value="Work">Work</option>
+      <option value="Ideas">Ideas</option>
+      <option value="Study">Study</option>
+    </select>
+  </div>
+
+  <!-- Note Cards -->
+  <div class="notes-grid" id="notesGrid"></div>
+</div>
+
+<script>
+  let notes = JSON.parse(localStorage.getItem('memora_data')) || [];
+
+  const noteForm = document.getElementById('noteForm');
+  const notesGrid = document.getElementById('notesGrid');
+
+  noteForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const title = document.getElementById('title').value.trim();
+    const content = document.getElementById('content').value.trim();
+    const category = document.getElementById('category').value;
+
+    if (!title || !content) return;
+
+    const newNote = {
+      id: Date.now(),
+      title,
+      content,
+      category,
+      date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+    };
+
+    notes.unshift(newNote);
+    saveAndRender();
+    noteForm.reset();
+  });
+
+  function deleteNote(id) {
+    notes = notes.filter(note => note.id !== id);
+    saveAndRender();
+  }
+
+  function saveAndRender() {
+    localStorage.setItem('memora_data', JSON.stringify(notes));
+    renderNotes();
+  }
+
+  function renderNotes() {
+    const searchQuery = document.getElementById('searchInput').value.toLowerCase();
+    const selectedCategory = document.getElementById('filterCategory').value;
+
+    const filteredNotes = notes.filter(note => {
+      const matchesSearch = note.title.toLowerCase().includes(searchQuery) || 
+                            note.content.toLowerCase().includes(searchQuery);
+      const matchesCategory = selectedCategory === 'All' || note.category === selectedCategory;
+      return matchesSearch && matchesCategory;
+    });
+
+    if (filteredNotes.length === 0) {
+      notesGrid.innerHTML = `<div class="empty-state">No notes found in Memora. Create one above!</div>`;
+      return;
+    }
+
+    notesGrid.innerHTML = filteredNotes.map(note => `
+      <div class="note-card">
+        <div>
+          <div class="note-header">
+            <div class="note-title">${escapeHtml(note.title)}</div>
+            <span class="tag">${note.category}</span>
+          </div>
+          <div class="note-body">${escapeHtml(note.content)}</div>
+        </div>
+        <div class="note-footer">
+          <span>${note.date}</span>
+          <button class="btn-delete" onclick="deleteNote(${note.id})">Delete</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function toggleTheme() {
+    const body = document.body;
+    const isDark = body.getAttribute('data-theme') === 'dark';
+    body.setAttribute('data-theme', isDark ? 'light' : 'dark');
+  }
+
+  function escapeHtml(text) {
+    return text.replace(/[&<>"']/g, match => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[match]));
+  }
+
+  renderNotes();
+</script>
+
+</body>
+</html>
