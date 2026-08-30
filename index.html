@@ -25,6 +25,57 @@
       --border: #334155;
       --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.5);
     }
+    .cloudy-bg {
+  width: 100vw;
+  height: 100vh;
+  background-color: #0d0b26; /* Deep base purple-blue */
+  position: relative;
+  overflow: hidden;
+}
+
+/* Base layer for soft color blending */
+.cloudy-bg::before,
+.cloudy-bg::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(80px); /* Creates the soft, cloudy blur effect */
+  opacity: 0.75;
+  animation: floatClouds 14s ease-in-out infinite alternate;
+}
+
+/* First cloud bubble (Deep Purple / Indigo) */
+.cloudy-bg::before {
+  width: 600px;
+  height: 600px;
+  top: -100px;
+  left: -100px;
+  background: radial-gradient(circle, #6366f1 0%, #3b82f6 50%, rgba(13, 11, 38, 0) 100%);
+}
+
+/* Second cloud bubble (Soft Lavender / Violet Accent) */
+.cloudy-bg::after {
+  width: 700px;
+  height: 700px;
+  bottom: -150px;
+  right: -100px;
+  background: radial-gradient(circle, #a855f7 0%, #4f46e5 60%, rgba(13, 11, 38, 0) 100%);
+  animation-duration: 18s;
+  animation-delay: -5s;
+}
+
+/* Gentle animation to give an organic, drifting movement */
+@keyframes floatClouds {
+  0% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(80px, 50px) scale(1.1);
+  }
+  100% {
+    transform: translate(-40px, 90px) scale(0.95);
+  }
+}
 
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
     body { background-color: var(--bg); color: var(--text); padding: 2rem 1rem; transition: background 0.2s, color 0.2s; }
@@ -62,6 +113,7 @@
   </style>
 </head>
 <body>
+  <div class="cloudy-bg"></div>
 
 <div class="container">
   <header>
