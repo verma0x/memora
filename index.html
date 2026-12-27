@@ -3,6 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<meta name="theme-color" content="#6366f1">
   <title>Memora — Capture & Recall</title>
   <style>
     /* Theme Variables */
@@ -550,6 +553,10 @@
         <option value="dark">Dark Theme</option>
         <option value="light">Light Theme</option>
         <option value="contrast">High Contrast</option>
+        <button class="btn-primary" id="installBtn" type="button" style="display: none; padding: 0.55rem 0.9rem; font-size: 0.85rem;" aria-label="Install Memora app">
+  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+  Install App
+</button>
       </select>
 
       <button class="btn-secondary" type="button" onclick="document.getElementById('importFile').click()" aria-label="Import notes from JSON">
@@ -866,6 +873,35 @@
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
     }[match]));
   }
+  // Register Service Worker for offline support
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch((err) => {
+      console.warn('Service worker registration failed:', err);
+    });
+  });
+}
+
+// Handle the "Install App" prompt
+let deferredPrompt;
+const installBtn = document.getElementById('installBtn');
+
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  installBtn.style.display = 'inline-flex';
+});
+
+installBtn.addEventListener('click', async () => {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  const { outcome } = await deferredPrompt.userChoice;
+  if (outcome === 'accepted') {
+    showToast('Memora installed successfully');
+  }
+  deferredPrompt = null;
+  installBtn.style.display = 'none';
+});
 
   // Initial Load
   initTheme();
