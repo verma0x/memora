@@ -1,138 +1,319 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Memora — Capture & Recall</title>
   <style>
-    :root {
+    /* Theme Variables */
+    :root, [data-theme="dark"] {
       --bg-base: #0f0c29;
       --card-bg: rgba(255, 255, 255, 0.07);
-      --card-border: rgba(255, 255, 255, 0.12);
+      --card-border: rgba(255, 255, 255, 0.14);
       --text: #f8fafc;
       --muted: #cbd5e1;
       --accent: #818cf8;
       --accent-hover: #6366f1;
-      --input-bg: rgba(15, 23, 42, 0.6);
+      --btn-text: #ffffff;
+      --input-bg: rgba(15, 23, 42, 0.65);
       --danger: #f87171;
+      --tag-bg: rgba(168, 85, 247, 0.18);
+      --tag-text: #d8b4fe;
+      --tag-border: rgba(168, 85, 247, 0.35);
       --shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+      --toast-bg: rgba(15, 23, 42, 0.95);
+      --orb-1: radial-gradient(circle, #6366f1 0%, #3b82f6 50%, rgba(15, 12, 41, 0) 100%);
+      --orb-2: radial-gradient(circle, #a855f7 0%, #4f46e5 60%, rgba(15, 12, 41, 0) 100%);
+      --orb-3: radial-gradient(circle, #06b6d4 0%, #3b82f6 55%, rgba(15, 12, 41, 0) 100%);
+      --orb-opacity: 0.55;
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-    
-    body { 
-      background-color: var(--bg-base); 
-      color: var(--text); 
+    [data-theme="light"] {
+      --bg-base: #f1f5f9;
+      --card-bg: rgba(255, 255, 255, 0.78);
+      --card-border: rgba(15, 23, 42, 0.12);
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #4f46e5;
+      --accent-hover: #4338ca;
+      --btn-text: #ffffff;
+      --input-bg: rgba(255, 255, 255, 0.9);
+      --danger: #dc2626;
+      --tag-bg: rgba(79, 70, 229, 0.1);
+      --tag-text: #4338ca;
+      --tag-border: rgba(79, 70, 229, 0.25);
+      --shadow: 0 8px 24px 0 rgba(15, 23, 42, 0.08);
+      --toast-bg: #0f172a;
+      --orb-1: radial-gradient(circle, #c7d2fe 0%, #a5b4fc 50%, rgba(241, 245, 249, 0) 100%);
+      --orb-2: radial-gradient(circle, #fbcfe8 0%, #e9d5ff 60%, rgba(241, 245, 249, 0) 100%);
+      --orb-3: radial-gradient(circle, #bae6fd 0%, #99f6e4 55%, rgba(241, 245, 249, 0) 100%);
+      --orb-opacity: 0.75;
+    }
+
+    [data-theme="contrast"] {
+      --bg-base: #000000;
+      --card-bg: #000000;
+      --card-border: #ffffff;
+      --text: #ffffff;
+      --muted: #fde047;
+      --accent: #facc15;
+      --accent-hover: #eab308;
+      --btn-text: #000000;
+      --input-bg: #000000;
+      --danger: #ff4d4d;
+      --tag-bg: #000000;
+      --tag-text: #facc15;
+      --tag-border: #facc15;
+      --shadow: none;
+      --toast-bg: #000000;
+      --orb-opacity: 0;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-base);
+      color: var(--text);
       min-height: 100vh;
-      padding: 2rem 1rem; 
+      padding: 2rem 1rem;
       position: relative;
       overflow-x: hidden;
+      transition: background-color 0.3s ease, color 0.3s ease;
     }
 
-    body::before, body::after {
-      content: "";
+    /* Animated Ambient Background */
+    .bg-animation {
       position: fixed;
-      border-radius: 50%;
-      filter: blur(90px);
-      opacity: 0.6;
+      inset: 0;
+      overflow: hidden;
       z-index: -1;
-      animation: floatClouds 16s ease-in-out infinite alternate;
+      pointer-events: none;
     }
 
-    body::before {
-      width: 650px; height: 650px;
-      top: -150px; left: -100px;
-      background: radial-gradient(circle, #6366f1 0%, #3b82f6 50%, rgba(15, 12, 41, 0) 100%);
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(85px);
+      opacity: var(--orb-opacity);
+      transition: opacity 0.4s ease;
+      will-change: transform;
     }
 
-    body::after {
-      width: 750px; height: 750px;
-      bottom: -150px; right: -100px;
-      background: radial-gradient(circle, #a855f7 0%, #4f46e5 60%, rgba(15, 12, 41, 0) 100%);
-      animation-duration: 20s; animation-delay: -6s;
+    .orb-1 {
+      width: 600px; height: 600px;
+      top: -160px; left: -120px;
+      background: var(--orb-1);
+      animation: driftOne 18s ease-in-out infinite alternate;
     }
 
-    @keyframes floatClouds {
+    .orb-2 {
+      width: 700px; height: 700px;
+      bottom: -180px; right: -120px;
+      background: var(--orb-2);
+      animation: driftTwo 22s ease-in-out infinite alternate;
+    }
+
+    .orb-3 {
+      width: 450px; height: 450px;
+      top: 40%; left: 45%;
+      background: var(--orb-3);
+      animation: driftThree 26s ease-in-out infinite alternate;
+    }
+
+    @keyframes driftOne {
       0% { transform: translate(0, 0) scale(1); }
-      50% { transform: translate(70px, 40px) scale(1.08); }
-      100% { transform: translate(-30px, 80px) scale(0.95); }
+      100% { transform: translate(90px, 60px) scale(1.12); }
     }
 
-    .container { max-width: 900px; margin: 0 auto; position: relative; z-index: 1; }
-
-    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem; }
-    .brand { display: flex; align-items: center; gap: 0.75rem; }
-    .brand-icon { 
-      width: 36px; height: 36px; 
-      background: linear-gradient(135deg, #a855f7, #6366f1); 
-      border-radius: 10px; 
-      display: grid; place-items: center; 
-      color: white; font-weight: bold; font-size: 1.2rem;
-      box-shadow: 0 4px 12px rgba(168, 85, 247, 0.4);
+    @keyframes driftTwo {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(-80px, -60px) scale(1.08); }
     }
-    h1 { font-size: 2rem; font-weight: 700; letter-spacing: -0.02em; }
 
-    .header-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+    @keyframes driftThree {
+      0% { transform: translate(-50%, -50%) scale(0.95); }
+      100% { transform: translate(-35%, -65%) scale(1.15); }
+    }
 
-    .note-form { 
-      background: var(--card-bg); 
+    /* Respect reduced motion accessibility setting */
+    @media (prefers-reduced-motion: reduce) {
+      .orb {
+        animation: none !important;
+      }
+      * {
+        transition-duration: 0.01ms !important;
+      }
+    }
+
+    .container {
+      max-width: 940px;
+      margin: 0 auto;
+      position: relative;
+      z-index: 1;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 2rem;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .brand-icon {
+      width: 38px; height: 38px;
+      background: linear-gradient(135deg, var(--accent), #a855f7);
+      border-radius: 10px;
+      display: grid; place-items: center;
+      color: var(--btn-text);
+      font-weight: 800;
+      font-size: 1.2rem;
+      box-shadow: 0 4px 12px rgba(99, 102, 241, 0.35);
+    }
+
+    [data-theme="contrast"] .brand-icon {
+      background: var(--accent);
+      border: 2px solid #ffffff;
+      box-shadow: none;
+    }
+
+    h1 {
+      font-size: 2rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .icon {
+      width: 16px;
+      height: 16px;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      fill: none;
+      flex-shrink: 0;
+    }
+
+    /* Accessible Focus States */
+    button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .note-form {
+      background: var(--card-bg);
       backdrop-filter: blur(16px);
       -webkit-backdrop-filter: blur(16px);
-      padding: 1.5rem; 
-      border-radius: 16px; 
-      box-shadow: var(--shadow); 
-      margin-bottom: 2rem; 
-      border: 1px solid var(--card-border); 
+      padding: 1.5rem;
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      margin-bottom: 2rem;
+      border: 1px solid var(--card-border);
     }
+
+    [data-theme="contrast"] .note-form,
+    [data-theme="contrast"] .note-card {
+      border-width: 2px;
+      backdrop-filter: none;
+    }
+
     .form-group { margin-bottom: 1rem; }
-    
-    input[type="text"], textarea {
-      width: 100%; 
-      padding: 0.85rem; 
-      border: 1px solid var(--card-border); 
+
+    input[type="text"], textarea, select {
+      width: 100%;
+      padding: 0.85rem;
+      border: 1px solid var(--card-border);
       border-radius: 10px;
-      background: var(--input-bg); 
-      color: var(--text); 
-      font-size: 0.95rem; 
-      outline: none;
+      background: var(--input-bg);
+      color: var(--text);
+      font-size: 0.95rem;
       transition: border-color 0.2s;
     }
-    input[type="text"]:focus, textarea:focus {
+
+    [data-theme="contrast"] input[type="text"],
+    [data-theme="contrast"] textarea,
+    [data-theme="contrast"] select {
+      border-width: 2px;
+    }
+
+    input[type="text"]::placeholder, textarea::placeholder {
+      color: var(--muted);
+      opacity: 0.75;
+    }
+
+    input[type="text"]:focus, textarea:focus, select:focus {
       border-color: var(--accent);
     }
+
     textarea { height: 110px; resize: vertical; }
-    .form-row { display: flex; gap: 1rem; }
-    
-    .btn-primary { 
-      background: linear-gradient(135deg, #6366f1, #4f46e5); 
-      color: white; border: none; 
-      padding: 0.85rem 1.75rem; 
-      border-radius: 10px; font-weight: 600; 
-      cursor: pointer; 
-      transition: transform 0.15s, box-shadow 0.15s;
+    .form-row { display: flex; gap: 1rem; flex-wrap: wrap; }
+    .form-row input[type="text"] { flex: 1; min-width: 200px; }
+
+    .btn-primary {
+      background: var(--accent);
+      color: var(--btn-text);
+      border: 1px solid transparent;
+      padding: 0.85rem 1.75rem;
+      border-radius: 10px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      transition: background 0.15s, transform 0.15s;
       white-space: nowrap;
     }
-    .btn-primary:hover { 
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
       transform: translateY(-1px);
-      box-shadow: 0 4px 14px rgba(99, 102, 241, 0.4);
     }
 
     .btn-secondary {
-      background: rgba(255, 255, 255, 0.1);
+      background: var(--card-bg);
       color: var(--text);
       border: 1px solid var(--card-border);
-      padding: 0.6rem 1rem;
+      padding: 0.55rem 0.9rem;
       border-radius: 10px;
       font-size: 0.85rem;
       font-weight: 500;
       cursor: pointer;
-      display: flex; align-items: center; gap: 0.4rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
       backdrop-filter: blur(8px);
-      transition: background 0.2s, transform 0.15s;
+      transition: background 0.2s, transform 0.15s, border-color 0.2s;
     }
+
     .btn-secondary:hover {
-      background: rgba(255, 255, 255, 0.18);
+      border-color: var(--accent);
       transform: translateY(-1px);
+    }
+
+    .theme-select {
+      width: auto;
+      padding: 0.52rem 0.75rem;
+      font-size: 0.85rem;
+      cursor: pointer;
     }
 
     /* Tag Filter Pills Bar */
@@ -143,134 +324,295 @@
       margin-bottom: 1.5rem;
       align-items: center;
     }
-    .tag-bar-label { font-size: 0.85rem; color: var(--muted); margin-right: 0.25rem; }
+
+    .tag-bar-label {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-right: 0.25rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
 
     .tag-pill {
-      background: rgba(255, 255, 255, 0.08);
+      background: var(--card-bg);
       border: 1px solid var(--card-border);
-      color: var(--muted);
-      padding: 0.3rem 0.75rem;
+      color: var(--text);
+      padding: 0.35rem 0.8rem;
       border-radius: 20px;
       font-size: 0.8rem;
+      font-weight: 500;
       cursor: pointer;
       transition: all 0.2s;
     }
+
     .tag-pill:hover, .tag-pill.active {
       background: var(--accent);
-      color: #fff;
+      color: var(--btn-text);
       border-color: var(--accent);
     }
 
-    .controls { display: flex; gap: 1rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
-    .search-bar { flex: 1; min-width: 200px; }
+    .controls {
+      display: flex;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+      flex-wrap: wrap;
+    }
 
-    .notes-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 1.5rem; }
-    .note-card { 
-      background: var(--card-bg); 
+    .search-wrapper {
+      position: relative;
+      flex: 1;
+      min-width: 200px;
+    }
+
+    .search-wrapper .icon {
+      position: absolute;
+      left: 0.9rem;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    .search-bar {
+      padding-left: 2.5rem !important;
+    }
+
+    .notes-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(275px, 1fr));
+      gap: 1.5rem;
+    }
+
+    .note-card {
+      background: var(--card-bg);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
-      border-radius: 16px; 
-      padding: 1.25rem; 
-      box-shadow: var(--shadow); 
-      border: 1px solid var(--card-border); 
-      display: flex; flex-direction: column; justify-content: space-between; 
+      border-radius: 16px;
+      padding: 1.25rem;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--card-border);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
       position: relative;
       transition: transform 0.2s, border-color 0.2s;
     }
+
     .note-card:hover { transform: translateY(-3px); }
     .note-card.pinned { border-color: var(--accent); }
 
-    .note-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.75rem; gap: 0.5rem; }
-    .note-title { font-weight: 600; font-size: 1.15rem; word-break: break-word; }
-    
-    .tags-container { display: flex; gap: 0.35rem; flex-wrap: wrap; margin-bottom: 0.75rem; }
-    .tag { 
-      padding: 0.2rem 0.55rem; 
-      border-radius: 12px; 
-      font-size: 0.72rem; 
-      font-weight: 600; 
-      background: rgba(168, 85, 247, 0.18);
-      color: #c084fc;
-      border: 1px solid rgba(168, 85, 247, 0.3);
+    .note-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 0.75rem;
+      gap: 0.5rem;
+    }
+
+    .note-title {
+      font-weight: 600;
+      font-size: 1.15rem;
+      word-break: break-word;
+    }
+
+    .tags-container {
+      display: flex;
+      gap: 0.35rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.75rem;
+    }
+
+    .tag {
+      padding: 0.2rem 0.55rem;
+      border-radius: 12px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      background: var(--tag-bg);
+      color: var(--tag-text);
+      border: 1px solid var(--tag-border);
       cursor: pointer;
       white-space: nowrap;
     }
-    .tag:hover { background: rgba(168, 85, 247, 0.35); }
 
-    .note-body { color: var(--muted); font-size: 0.95rem; margin-bottom: 1.25rem; white-space: pre-wrap; word-break: break-word; flex-grow: 1; line-height: 1.5; }
-    .note-footer { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--card-border); padding-top: 0.85rem; font-size: 0.8rem; color: var(--muted); }
-    
-    .card-actions { display: flex; gap: 0.5rem; }
-    .btn-icon { background: none; border: none; cursor: pointer; font-size: 0.9rem; opacity: 0.7; transition: opacity 0.15s; }
-    .btn-icon:hover { opacity: 1; }
-    .btn-delete:hover { color: var(--danger); }
-    
-    .empty-state { text-align: center; color: var(--muted); grid-column: 1 / -1; padding: 3rem 0; font-size: 1.05rem; }
-    
-    .toast {
-      position: fixed; bottom: 20px; right: 20px;
-      background: rgba(15, 23, 42, 0.9); border: 1px solid var(--card-border);
-      color: var(--text); padding: 0.75rem 1.25rem; border-radius: 10px;
-      box-shadow: var(--shadow); backdrop-filter: blur(8px);
-      transform: translateY(100px); opacity: 0; transition: all 0.3s ease;
-      z-index: 10; font-size: 0.9rem;
+    .note-body {
+      color: var(--muted);
+      font-size: 0.95rem;
+      margin-bottom: 1.25rem;
+      white-space: pre-wrap;
+      word-break: break-word;
+      flex-grow: 1;
+      line-height: 1.5;
     }
+
+    .note-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-top: 1px solid var(--card-border);
+      padding-top: 0.85rem;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 0.4rem;
+    }
+
+    .btn-icon {
+      background: none;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      color: var(--text);
+      cursor: pointer;
+      padding: 0.3rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0.75;
+      transition: opacity 0.15s, color 0.15s, background 0.15s;
+    }
+
+    .btn-icon:hover {
+      opacity: 1;
+      background: rgba(128, 128, 128, 0.15);
+    }
+
+    .btn-pin.active {
+      opacity: 1;
+      color: var(--accent);
+    }
+
+    .btn-delete:hover {
+      color: var(--danger);
+    }
+
+    .empty-state {
+      text-align: center;
+      color: var(--muted);
+      grid-column: 1 / -1;
+      padding: 3rem 0;
+      font-size: 1.05rem;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--toast-bg);
+      border: 1px solid var(--card-border);
+      color: #ffffff;
+      padding: 0.75rem 1.25rem;
+      border-radius: 10px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(8px);
+      transform: translateY(100px);
+      opacity: 0;
+      transition: all 0.3s ease;
+      z-index: 10;
+      font-size: 0.9rem;
+    }
+
     .toast.show { transform: translateY(0); opacity: 1; }
+
+    .sr-only {
+      position: absolute;
+      width: 1px; height: 1px;
+      padding: 0; margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
   </style>
 </head>
 <body>
 
+<!-- Animated Background -->
+<div class="bg-animation" aria-hidden="true">
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+</div>
+
 <div class="container">
   <header>
     <div class="brand">
-      <div class="brand-icon">M</div>
+      <div class="brand-icon" aria-hidden="true">M</div>
       <h1>Memora</h1>
     </div>
+
     <div class="header-actions">
-      <button class="btn-secondary" onclick="document.getElementById('importFile').click()" title="Import JSON">
-        📤 Import
+      <!-- Theme Switcher -->
+      <label for="themeSelect" class="sr-only">Choose theme</label>
+      <select id="themeSelect" class="theme-select" aria-label="Theme selector" onchange="changeTheme(this.value)">
+        <option value="dark">Dark Theme</option>
+        <option value="light">Light Theme</option>
+        <option value="contrast">High Contrast</option>
+      </select>
+
+      <button class="btn-secondary" type="button" onclick="document.getElementById('importFile').click()" aria-label="Import notes from JSON">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        Import
       </button>
       <input type="file" id="importFile" accept=".json" style="display:none" onchange="importNotesJSON(event)">
-      <button class="btn-secondary" onclick="exportNotesJSON()" title="Export JSON">
-        📥 JSON
+
+      <button class="btn-secondary" type="button" onclick="exportNotesJSON()" aria-label="Export notes as JSON">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        JSON
       </button>
-      <button class="btn-secondary" onclick="exportNotesMarkdown()" title="Export MD">
-        📝 MD
+
+      <button class="btn-secondary" type="button" onclick="exportNotesMarkdown()" aria-label="Export notes as Markdown">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        MD
       </button>
     </div>
   </header>
 
   <!-- Input Form -->
-  <form class="note-form" id="noteForm">
+  <form class="note-form" id="noteForm" aria-label="Create or edit a note">
     <input type="hidden" id="editId">
     <div class="form-group">
+      <label for="title" class="sr-only">Note title</label>
       <input type="text" id="title" placeholder="Note Title..." required>
     </div>
     <div class="form-group">
+      <label for="content" class="sr-only">Note content</label>
       <textarea id="content" placeholder="Write your thoughts... (Ctrl+Enter to save)" required></textarea>
     </div>
     <div class="form-row">
+      <label for="tags" class="sr-only">Tags</label>
       <input type="text" id="tags" placeholder="Tags (comma-separated, e.g. Work, Ideas, Urgent)">
-      <button type="submit" class="btn-primary" id="saveBtn">Save Note</button>
+      <button type="submit" class="btn-primary" id="saveBtn">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+        <span>Save Note</span>
+      </button>
     </div>
   </form>
 
   <!-- Controls -->
   <div class="controls">
-    <input type="text" class="search-bar" id="searchInput" placeholder="Search title or text..." oninput="renderNotes()">
+    <div class="search-wrapper">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <label for="searchInput" class="sr-only">Search notes</label>
+      <input type="text" class="search-bar" id="searchInput" placeholder="Search title or text..." oninput="renderNotes()">
+    </div>
   </div>
 
   <!-- Dynamic Tag Filter Bar -->
-  <div class="tag-bar" id="tagBar"></div>
+  <nav class="tag-bar" id="tagBar" aria-label="Filter notes by tag"></nav>
 
   <!-- Note Grid -->
-  <div class="notes-grid" id="notesGrid"></div>
+  <main class="notes-grid" id="notesGrid" aria-live="polite"></main>
 </div>
 
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
   const STORAGE_KEY = 'memora_data';
+  const THEME_KEY = 'memora_theme';
+
   let notes = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
   let selectedTagFilter = 'ALL';
 
@@ -278,14 +620,39 @@
   const notesGrid = document.getElementById('notesGrid');
   const tagBar = document.getElementById('tagBar');
   const contentInput = document.getElementById('content');
+  const saveBtnSpan = document.querySelector('#saveBtn span');
 
-  // Cross-Tab Synchronization Event Handler
+  // Inline SVG Icon Definitions
+  const ICONS = {
+    pin: `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="17" x2="12" y2="22"/><path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"/></svg>`,
+    edit: `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>`,
+    trash: `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>`,
+    tag: `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>`
+  };
+
+  // Theme Initialization
+  function initTheme() {
+    const savedTheme = localStorage.getItem(THEME_KEY) || 'dark';
+    document.documentElement.setAttribute('data-theme', savedTheme);
+    document.getElementById('themeSelect').value = savedTheme;
+  }
+
+  function changeTheme(theme) {
+    document.documentElement.setAttribute('data-theme', theme);
+    localStorage.setItem(THEME_KEY, theme);
+    showToast(`Theme changed to ${theme}`);
+  }
+
+  // Cross-Tab Synchronization
   window.addEventListener('storage', (e) => {
     if (e.key === STORAGE_KEY) {
       notes = JSON.parse(e.newValue) || [];
       renderTagBar();
       renderNotes();
       showToast('Synced changes from another tab');
+    } else if (e.key === THEME_KEY && e.newValue) {
+      document.documentElement.setAttribute('data-theme', e.newValue);
+      document.getElementById('themeSelect').value = e.newValue;
     }
   });
 
@@ -302,8 +669,7 @@
     const title = document.getElementById('title').value.trim();
     const content = contentInput.value.trim();
     const tagsInput = document.getElementById('tags').value;
-    
-    // Process comma-separated tags
+
     const tags = tagsInput.split(',')
       .map(t => t.trim())
       .filter(t => t.length > 0);
@@ -312,7 +678,7 @@
 
     if (id) {
       notes = notes.map(n => n.id === Number(id) ? { ...n, title, content, tags } : n);
-      showToast('Note updated!');
+      showToast('Note updated');
     } else {
       const newNote = {
         id: Date.now(),
@@ -320,10 +686,10 @@
         content,
         tags,
         pinned: false,
-        date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+        date: new Date().toLocaleDateString('en-IN', { month: 'short', day: 'numeric' })
       };
       notes.unshift(newNote);
-      showToast('Note created!');
+      showToast('Note created');
     }
 
     resetForm();
@@ -333,7 +699,7 @@
   function resetForm() {
     noteForm.reset();
     document.getElementById('editId').value = '';
-    document.getElementById('saveBtn').textContent = 'Save Note';
+    saveBtnSpan.textContent = 'Save Note';
   }
 
   function editNote(id) {
@@ -343,8 +709,9 @@
     document.getElementById('title').value = note.title;
     document.getElementById('content').value = note.content;
     document.getElementById('tags').value = (note.tags || []).join(', ');
-    document.getElementById('saveBtn').textContent = 'Update Note';
+    saveBtnSpan.textContent = 'Update Note';
     window.scrollTo({ top: 0, behavior: 'smooth' });
+    document.getElementById('title').focus();
   }
 
   function togglePin(id) {
@@ -371,7 +738,6 @@
   }
 
   function renderTagBar() {
-    // Extract unique tags across all notes
     const allTags = new Set();
     notes.forEach(note => (note.tags || []).forEach(tag => allTags.add(tag)));
 
@@ -380,12 +746,12 @@
       return;
     }
 
-    let html = `<span class="tag-bar-label">Tags:</span>`;
-    html += `<button class="tag-pill ${selectedTagFilter === 'ALL' ? 'active' : ''}" onclick="filterByTag('ALL')">All (${notes.length})</button>`;
+    let html = `<span class="tag-bar-label">${ICONS.tag} Tags:</span>`;
+    html += `<button type="button" class="tag-pill ${selectedTagFilter === 'ALL' ? 'active' : ''}" onclick="filterByTag('ALL')">All (${notes.length})</button>`;
 
     allTags.forEach(tag => {
       const count = notes.filter(n => (n.tags || []).includes(tag)).length;
-      html += `<button class="tag-pill ${selectedTagFilter === tag ? 'active' : ''}" onclick="filterByTag('${escapeHtml(tag)}')">#${escapeHtml(tag)} (${count})</button>`;
+      html += `<button type="button" class="tag-pill ${selectedTagFilter === tag ? 'active' : ''}" onclick="filterByTag('${escapeHtml(tag)}')">#${escapeHtml(tag)} (${count})</button>`;
     });
 
     tagBar.innerHTML = html;
@@ -395,7 +761,7 @@
     const searchQuery = document.getElementById('searchInput').value.toLowerCase();
 
     let filtered = notes.filter(note => {
-      const matchesSearch = note.title.toLowerCase().includes(searchQuery) || 
+      const matchesSearch = note.title.toLowerCase().includes(searchQuery) ||
                             note.content.toLowerCase().includes(searchQuery);
       const matchesTag = selectedTagFilter === 'ALL' || (note.tags || []).includes(selectedTagFilter);
       return matchesSearch && matchesTag;
@@ -409,15 +775,15 @@
     }
 
     notesGrid.innerHTML = filtered.map(note => `
-      <div class="note-card ${note.pinned ? 'pinned' : ''}">
+      <article class="note-card ${note.pinned ? 'pinned' : ''}">
         <div>
           <div class="note-header">
-            <div class="note-title">${escapeHtml(note.title)}</div>
+            <h2 class="note-title">${escapeHtml(note.title)}</h2>
           </div>
-          
+
           ${(note.tags && note.tags.length > 0) ? `
             <div class="tags-container">
-              ${note.tags.map(tag => `<span class="tag" onclick="filterByTag('${escapeHtml(tag)}')">#${escapeHtml(tag)}</span>`).join('')}
+              ${note.tags.map(tag => `<button type="button" class="tag" onclick="filterByTag('${escapeHtml(tag)}')">#${escapeHtml(tag)}</button>`).join('')}
             </div>
           ` : ''}
 
@@ -426,14 +792,18 @@
         <div class="note-footer">
           <span>${note.date}</span>
           <div class="card-actions">
-            <button class="btn-icon" onclick="togglePin(${note.id})" title="${note.pinned ? 'Unpin' : 'Pin'}">
-              ${note.pinned ? '📌' : '📍'}
+            <button type="button" class="btn-icon btn-pin ${note.pinned ? 'active' : ''}" onclick="togglePin(${note.id})" title="${note.pinned ? 'Unpin note' : 'Pin note'}" aria-label="${note.pinned ? 'Unpin note' : 'Pin note'}" aria-pressed="${note.pinned ? 'true' : 'false'}">
+              ${ICONS.pin}
             </button>
-            <button class="btn-icon" onclick="editNote(${note.id})" title="Edit">✏️</button>
-            <button class="btn-icon btn-delete" onclick="deleteNote(${note.id})" title="Delete">🗑️</button>
+            <button type="button" class="btn-icon" onclick="editNote(${note.id})" title="Edit note" aria-label="Edit note">
+              ${ICONS.edit}
+            </button>
+            <button type="button" class="btn-icon btn-delete" onclick="deleteNote(${note.id})" title="Delete note" aria-label="Delete note">
+              ${ICONS.trash}
+            </button>
           </div>
         </div>
-      </div>
+      </article>
     `).join('');
   }
 
@@ -450,13 +820,13 @@
   }
 
   function exportNotesJSON() {
-    if (notes.length === 0) return showToast('No notes to export!');
+    if (notes.length === 0) return showToast('No notes to export');
     downloadFile(JSON.stringify(notes, null, 2), `memora-backup-${new Date().toISOString().slice(0,10)}.json`, 'application/json');
   }
 
   function exportNotesMarkdown() {
-    if (notes.length === 0) return showToast('No notes to export!');
-    let mdContent = `# Memora Notes Export\n_Exported on ${new Date().toLocaleDateString()}_\n\n---\n\n`;
+    if (notes.length === 0) return showToast('No notes to export');
+    let mdContent = `# Memora Notes Export\n_Exported on ${new Date().toLocaleDateString('en-IN')}_\n\n---\n\n`;
     notes.forEach(note => {
       mdContent += `## ${note.title}\n`;
       mdContent += `**Tags:** ${(note.tags || []).join(', ')} | **Date:** ${note.date}\n\n`;
@@ -475,10 +845,10 @@
         if (Array.isArray(importedNotes)) {
           notes = [...importedNotes, ...notes];
           saveAndRender();
-          showToast('Notes imported successfully!');
+          showToast('Notes imported successfully');
         }
       } catch (err) {
-        showToast('Failed to parse JSON file.');
+        showToast('Failed to parse JSON file');
       }
     };
     reader.readAsText(file);
@@ -498,6 +868,7 @@
   }
 
   // Initial Load
+  initTheme();
   renderTagBar();
   renderNotes();
 </script>
